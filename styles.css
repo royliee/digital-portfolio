@@ -513,6 +513,19 @@ a:hover {
   transform: translateY(-8px);
 }
 
+.project-link {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.project-link:hover {
+  text-decoration: none;
+}
+
 .project-header {
   margin-bottom: 1rem;
 }
