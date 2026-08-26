@@ -34,6 +34,9 @@
             <a href="#experience" class="nav-link">Experience</a>
           </li>
           <li class="nav-item">
+            <a href="#guestbook" class="nav-link">Guestbook</a>
+          </li>
+          <li class="nav-item">
             <a href="#contact" class="nav-link">Contact</a>
           </li>
         </ul>
@@ -374,6 +377,55 @@
       </div>
     </section>
 
+    <!-- Guestbook Section -->
+    <section id="guestbook" class="section contact-section">
+      <div class="container">
+        <h2 class="section-title">Guestbook</h2>
+        <div class="contact-wrapper">
+          <div class="contact-info">
+            <div class="contact-item">
+              <div class="contact-details">
+                <h3>Leave a Message</h3>
+                <p>
+                  Share a thought, a greeting, or feedback about my portfolio.
+                </p>
+              </div>
+            </div>
+            <div
+              id="guestbook-comments"
+              class="contact-info"
+              aria-live="polite"
+            ></div>
+          </div>
+
+          <form id="guestbook-form" class="contact-form">
+            <div class="form-group">
+              <label for="guestbook-name">Name</label>
+              <input
+                type="text"
+                id="guestbook-name"
+                name="name"
+                maxlength="80"
+                autocomplete="name"
+                required
+              />
+            </div>
+            <div class="form-group">
+              <label for="guestbook-message">Message</label>
+              <textarea
+                id="guestbook-message"
+                name="message"
+                rows="6"
+                maxlength="500"
+                required
+              ></textarea>
+            </div>
+            <button type="submit" class="submit-button">Sign Guestbook</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- Contact Section -->
     <section id="contact" class="section contact-section">
       <div class="container">
@@ -455,6 +507,122 @@
       </div>
     </footer>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+      const SUPABASE_URL = "https://zbkilgorrsypwgwfdgse.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "sb_publishable_NrSXWfTthkQ-Zyo35xdGwg_fF2jN3NR";
+      const guestbookForm = document.getElementById("guestbook-form");
+      const guestbookComments = document.getElementById("guestbook-comments");
+
+      const isSupabaseConfigured =
+        SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
+        SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+      const supabaseClient = isSupabaseConfigured
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+        : null;
+
+      function showGuestbookMessage(message) {
+        guestbookComments.replaceChildren();
+        const notice = document.createElement("p");
+        notice.className = "experience-description";
+        notice.textContent = message;
+        guestbookComments.appendChild(notice);
+      }
+
+      function displayMessages(messages) {
+        guestbookComments.replaceChildren();
+
+        if (!messages.length) {
+          showGuestbookMessage("Be the first to sign the guestbook.");
+          return;
+        }
+
+        messages.forEach((entry) => {
+          const comment = document.createElement("article");
+          comment.className = "contact-item";
+
+          const details = document.createElement("div");
+          details.className = "contact-details";
+
+          const name = document.createElement("h3");
+          name.textContent = entry.name;
+
+          const message = document.createElement("p");
+          message.textContent = entry.message;
+
+          const date = document.createElement("p");
+          date.className = "experience-date";
+          date.textContent = new Date(entry.created_at).toLocaleDateString();
+
+          details.append(name, message, date);
+          comment.appendChild(details);
+          guestbookComments.appendChild(comment);
+        });
+      }
+
+      async function loadGuestbookMessages() {
+        if (!supabaseClient) {
+          showGuestbookMessage(
+            "Add your Supabase URL and anon key to enable the guestbook.",
+          );
+          return;
+        }
+
+        const { data, error } = await supabaseClient
+          .from("guestbook")
+          .select("name, message, created_at")
+          .order("created_at", { ascending: false });
+
+        if (error) {
+          showGuestbookMessage("Unable to load guestbook messages right now.");
+          console.error(error);
+          return;
+        }
+
+        displayMessages(data);
+      }
+
+      guestbookForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!supabaseClient) {
+          showGuestbookMessage(
+            "Add your Supabase URL and anon key before submitting a message.",
+          );
+          return;
+        }
+
+        const submitButton = guestbookForm.querySelector("button");
+        const name = document.getElementById("guestbook-name").value.trim();
+        const message = document
+          .getElementById("guestbook-message")
+          .value.trim();
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+
+        const { error } = await supabaseClient
+          .from("guestbook")
+          .insert([{ name, message }]);
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Sign Guestbook";
+
+        if (error) {
+          showGuestbookMessage(
+            "Your message could not be submitted. Please try again.",
+          );
+          console.error(error);
+          return;
+        }
+
+        guestbookForm.reset();
+        await loadGuestbookMessages();
+      });
+
+      loadGuestbookMessages();
+    </script>
     <script src="styles.js"></script>
   </body>
 </html>
